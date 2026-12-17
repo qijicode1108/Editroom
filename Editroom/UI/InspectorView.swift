@@ -96,13 +96,13 @@ struct InspectorView: View {
     private func title(_ clips: [Clip]) -> String {
         if clips.isEmpty, showsCaptions {
             let n = model.captionSelection.count
-            return n > 1 ? "\(n) captions" : n == 1 ? "Caption" : "Captions"
+            return n > 1 ? L("{0} captions", "\(n)") : n == 1 ? L("Caption") : L("Captions")
         }
-        if clips.isEmpty { return "Sequence" }
+        if clips.isEmpty { return L("Sequence") }
         let groups = Set(clips.map { $0.linkID ?? $0.id })
         if groups.count == 1, let c = primary(clips) { return model.project.name(of: c) }
         // A video and its own sound are one clip.
-        return "\(groups.count) clips"
+        return L("{0} clips", "\(groups.count)")
     }
 
     private func headerSymbol(_ clips: [Clip]) -> String {
@@ -196,7 +196,7 @@ struct InspectorView: View {
                         .foregroundStyle(Theme.textFaint)
                 } else if let language = transcripts.unsupportedLanguage {
                     // Said, rather than captions made from the wrong language.
-                    Text("\(language) speech can't be transcribed on this Mac yet. You can choose the speech language in Settings › General.")
+                    Text(L("{0} speech can't be transcribed on this Mac yet. You can choose the speech language in Settings › General.", language))
                         .font(.system(size: 10.5))
                         .foregroundStyle(Theme.textDim)
                         .fixedSize(horizontal: false, vertical: true)
@@ -256,7 +256,7 @@ struct InspectorView: View {
             RowIconView(icon: .symbol(icon))
                 .foregroundStyle(on == false ? Theme.textFaint : Theme.textDim)
                 .frame(width: 18)
-            Text(label)
+            Text(L(label))
                 .font(.system(size: 11.5))
                 .foregroundStyle(on == false ? Theme.textFaint : Theme.text)
             // Highlight and outline: an eye right after the name, to show or hide them (as Grade's beside its title).
@@ -313,7 +313,7 @@ struct InspectorView: View {
                 Button("SDR (Rec. 709)") { model.setHDR(false) }
                 Button("HDR (HLG)") { model.setHDR(true) }
             }
-            Text(p.isHDR ? "HDR footage keeps its bright highlights and exports as 10\u{2011}bit HEVC." : "HDR footage is converted to SDR.")
+            Text(L(p.isHDR ? "HDR footage keeps its bright highlights and exports as 10\u{2011}bit HEVC." : "HDR footage is converted to SDR."))
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.textFaint)
                 .fixedSize(horizontal: false, vertical: true)
@@ -492,7 +492,7 @@ struct InspectorView: View {
                         Button("Flat") { effect(ids) { $0.eq = Equalizer() } }
                         Divider()
                         ForEach(Equalizer.Preset.allCases, id: \.self) { preset in
-                            Button(preset.title) { effect(ids) { $0.eq = preset.equalizer } }
+                            Button(L(preset.title)) { effect(ids) { $0.eq = preset.equalizer } }
                         }
                     }
                     ForEach([("Bass", "speaker.wave.1", \Equalizer.bass), ("Mid", "speaker.wave.2", \Equalizer.mid),
@@ -719,7 +719,7 @@ struct InspectorView: View {
                                                                 remove: { effect(ids) { $0.greenScreen = nil } }),
                              accessory: AnyView(CaptionEye(on: k.on) { effect(ids) { $0.greenScreen?.on.toggle() } })) {
                 Group {
-                    titleRow("Screen", icon: "rectangle.inset.filled") {
+                    titleRow("Screen colour", icon: "rectangle.inset.filled") {
                         Segments(options: ["Green", "Blue"], selected: k.blue ? 1 : 0) { i in effect(ids) { $0.greenScreen?.blue = i == 1 } }
                             .frame(width: 150)
                     }
@@ -1126,7 +1126,7 @@ struct InspectorView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.textDim)
                 .frame(width: 18)
-            Text(label)
+            Text(L(label))
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.text)
                 .frame(width: 52, alignment: .leading)
@@ -1171,14 +1171,14 @@ struct InspectorView: View {
                 return got < d - 0.01
             }.count : 0
             if short > 0 {
-                Text("\(short) of these \(short == 1 ? "is" : "are") shorter: no more media beyond the cut.")
+                Text(L("{0} of these are shorter: no more media beyond the cut.", "\(short)"))
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.textFaint)
                     .padding(.leading, 26)
             }
             if cuts.count == 1, actual < t.duration - 0.01 {
-                Text(actual > 0 ? String(format: "Shortened to %.2fs: no more media beyond the cut.", actual)
-                                : "Needs media beyond the cut to blend; try Dip to Black.")
+                Text(actual > 0 ? L("Shortened to {0}s: no more media beyond the cut.", String(format: "%.2f", actual))
+                                : L("Needs media beyond the cut to blend; try Dip to Black."))
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.textFaint)
                     .padding(.leading, 26)
@@ -1314,7 +1314,7 @@ struct InspectorView: View {
                     Button("None") { once { $0.look = nil; $0.lookIsLog = nil } }
                     Divider()
                     ForEach(BuiltInLook.all, id: \.name) { item in
-                        Button(item.name) { once { $0.look = item.name; $0.lookIsLog = nil } }
+                        Button(L(item.name)) { once { $0.look = item.name; $0.lookIsLog = nil } }
                     }
                     Divider()
                     // A .cube loaded onto Apple Log footage is most likely made for Log.
@@ -1342,10 +1342,10 @@ struct InspectorView: View {
     private func chooseCube() -> String? {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "cube") ?? .data]
-        panel.prompt = "Load"
+        panel.prompt = L("Load")
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         guard GradeBaker.cubeFile(url.path) != nil else {
-            model.importError = "“\(url.lastPathComponent)” isn't a 3D .cube LUT this app can read."
+            model.importError = L("“{0}” isn't a 3D .cube LUT this app can read.", url.lastPathComponent)
             return nil
         }
         return url.path
@@ -1481,7 +1481,7 @@ struct InspectorView: View {
             RowIconView(icon: .symbol(icon))
                 .foregroundStyle(Theme.textDim)
                 .frame(width: 18)
-            Text(label)
+            Text(L(label))
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.text)
             Spacer(minLength: 8)
@@ -1495,7 +1495,7 @@ struct InspectorView: View {
             RowIconView(icon: .symbol(icon))
                 .foregroundStyle(dim ? Theme.textFaint : Theme.textDim)
                 .frame(width: 18)
-            Text(label)
+            Text(L(label))
                 .font(.system(size: 11.5))
                 .foregroundStyle(dim ? Theme.textFaint : Theme.text)
             Spacer()
@@ -1653,7 +1653,7 @@ private struct InspectorSection<Content: View>: View {
                             .font(.system(size: 7.5, weight: .bold))
                             .rotationEffect(.degrees(collapsed ? 0 : 90))
                             .frame(width: 8)
-                        Text(title.uppercased())
+                        Text(L(title).uppercased())
                             .font(Theme.label())
                             .kerning(1.6)
                             // Always whole, however much the eye and the rest of the row take.
@@ -1715,8 +1715,8 @@ private struct SectionMenuButton: View {
     var body: some View {
         Menu {
             if menu.copyable {
-                Button("Copy \(title)") { menu.copy?() }.disabled(menu.copy == nil)
-                Button("Paste \(title)") { InspectorSectionState.discardFocus(); menu.paste?() }.disabled(menu.paste == nil)
+                Button(L("Copy {0}", L(title))) { menu.copy?() }.disabled(menu.copy == nil)
+                Button(L("Paste {0}", L(title))) { InspectorSectionState.discardFocus(); menu.paste?() }.disabled(menu.paste == nil)
                 if menu.resettable || menu.remove != nil { Divider() }
             }
             if menu.resettable { Button("Reset") { InspectorSectionState.discardFocus(); menu.reset?() }.disabled(menu.reset == nil) }
@@ -1734,7 +1734,7 @@ private struct SectionMenuButton: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .onHover { hovering = $0 }
-        .help("\(title) options")
+        .help(L("{0} options", L(title)))
     }
 }
 
@@ -1746,7 +1746,7 @@ private struct TextLink: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(L(title))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(hovering ? Theme.accent : Theme.textDim)
                 .contentShape(Rectangle())
@@ -1871,7 +1871,7 @@ private struct ParamRow: View {
             RowIconView(icon: icon)
                 .foregroundStyle(Theme.textDim)
                 .frame(width: 18)
-            Text(label)
+            Text(L(label))
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.text)
                 .frame(width: labelWidth, alignment: .leading)
@@ -2288,7 +2288,7 @@ private struct AddEffectButton: View {
                 }
                 if !pastes.isEmpty {
                     Divider()
-                    ForEach(pastes.indices, id: \.self) { i in Button(pastes[i].0, action: pastes[i].1) }
+                    ForEach(pastes.indices, id: \.self) { i in Button(L(pastes[i].0), action: pastes[i].1) }
                 }
             } label: {
                 Image(systemName: "plus")
@@ -2371,7 +2371,7 @@ private struct Segments: View {
 
         var body: some View {
             Button(action: action) {
-                Text(title)
+                Text(L(title))
                     .font(.system(size: 11, weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? Theme.text : (hovering ? Theme.text : Theme.textDim))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2400,7 +2400,7 @@ struct MenuField<Content: View>: View {
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accent)
                 }
-                Text(label).font(.system(size: 11.5)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                Text(L(label)).font(.system(size: 11.5)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .bold)).foregroundStyle(Theme.textDim)
             }
@@ -2522,7 +2522,7 @@ private struct FontPicker: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 8) {
-                Text(selection.isEmpty ? "System" : selection)
+                Text(selection.isEmpty ? L("System") : selection)
                     .font(.system(size: 11.5))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
@@ -2607,7 +2607,7 @@ private struct FontRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(family.isEmpty ? "System" : family)
+                Text(family.isEmpty ? L("System") : family)
                     .font(family.isEmpty ? .system(size: 14) : .custom(family, size: 14))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
@@ -2772,15 +2772,15 @@ private struct ColorWheel: View {
                 onChange(WheelPoint())
                 onEnd()
             })
-            .help("Drag to tint \(title.lowercased()). Double-click to reset.")
+            .help(L("Drag to tint {0}. Double-click to reset.", L(title).lowercased()))
             LevelLine(level: level, dragging: $levelDragging, onChange: onLevel, onEnd: onEnd)
                 .padding(.top, 3)
-                .help("Drag to brighten or darken the \(title.lowercased()). Double-click to reset.")
+                .help(L("Drag to brighten or darken the {0}. Double-click to reset.", L(title).lowercased()))
             // The level beside the name once it's moved (and while it's being dragged), so a neutral grade stays
             // quiet. Its own fixed width, wide enough for "-100": the name moves once when it appears, and stays
             // put as the digits change.
             HStack(spacing: 4) {
-                Text(title)
+                Text(L(title))
                     .font(.system(size: 11.5))
                     .foregroundStyle(active || level != 0 ? Theme.text : Theme.textDim)
                 if level != 0 || levelDragging {
@@ -2870,7 +2870,7 @@ private struct RampButton: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.12), value: hovering)
-        .help(help ?? (on ? "Remove the speed ramp" : "Speed ramp: ease into and out of the speed"))
+        .help(help.map(L) ?? L(on ? "Remove the speed ramp" : "Speed ramp: ease into and out of the speed"))
     }
 }
 
@@ -3453,7 +3453,7 @@ private struct ZoomGraph: View {
                 modes(z)
                 Spacer(minLength: 2)
                 HStack(spacing: 3) {
-                    Text(z.mode == .zoomOut ? "To" : "From")
+                    Text(L(z.mode == .zoomOut ? "To" : "From"))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Theme.textFaint)
                     TextField("", text: $fromText)
@@ -3528,7 +3528,7 @@ private struct ZoomGraph: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(smooth ? "Smooth: eases into and out of each move" : "Linear: moves at an even pace")
+                .help(L(smooth ? "Smooth: eases into and out of each move" : "Linear: moves at an even pace"))
             }
         }
         .padding(1.5)
@@ -3784,7 +3784,7 @@ private struct AxisGraph: View {
                 }
                 Spacer(minLength: 2)
                 HStack(spacing: 3) {
-                    Text(m.mode == .zoomOut ? "To" : "From")
+                    Text(L(m.mode == .zoomOut ? "To" : "From"))
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Theme.textFaint)
                     TextField("", text: $fromText)
@@ -3833,7 +3833,7 @@ private struct AxisGraph: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(smooth ? "Smooth: eases into and out of each move" : "Linear: moves at an even pace")
+                        .help(L(smooth ? "Smooth: eases into and out of each move" : "Linear: moves at an even pace"))
                     }
                 }
                 .padding(1.5)
@@ -3899,7 +3899,7 @@ private struct ShapeLabels<M: Hashable>: View {
         HStack(spacing: 1.5) {
             ForEach(options, id: \.0) { value, label, help in
                 Button { pick(value) } label: {
-                    Text(label)
+                    Text(L(label))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.text.opacity(picked == value ? 1 : 0.55))
                         .padding(.horizontal, 6)
@@ -3908,7 +3908,7 @@ private struct ShapeLabels<M: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(help)
+                .help(L(help))
             }
         }
         .padding(1.5)
@@ -3991,7 +3991,7 @@ private struct CaptionEye: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(on ? "Hide" : "Show")
+        .help(L(on ? "Hide" : "Show"))
     }
 }
 

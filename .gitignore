@@ -16,3 +16,9 @@ claude_desktop_config.json
 *.key
 secrets*
 dist/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+*.log

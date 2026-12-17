@@ -179,10 +179,11 @@ enum AboutPanel {
             if let link { attributes[.link] = URL(string: link) }
             credits.append(NSAttributedString(string: text, attributes: attributes))
         }
-        add("Uses ")
+        add(L("Uses "))
         add("FFmpeg", link: "https://ffmpeg.org")
-        add(", licensed under the ")
-        add("LGPL 2.1", link: "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")
+        add(L(", licensed under the "))
+        add(L("LGPL 2.1"), link: "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html")
+        add(L("."))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
         NSApp.activate()
         // Links in the text's own colour (white in Dark, black in Light), underlined, not the system blue.
@@ -208,8 +209,6 @@ struct EditroomApp: App {
         // `--mcp`: a go-between for an AI agent, with no window. Never returns.
         MCPBridge.runIfRequested()
         Self.carryOverFromCutAndPlay()
-        SelfTest.runIfRequested()
-        FormatCheck.runIfRequested()
     }
 
     /// The app used to be called Cut and Play. Its settings and its Application Support folder
@@ -313,7 +312,7 @@ struct EditroomApp: App {
                 Divider()
                 Button("Add Text") { model.addAtPlayhead(.text) }.keyboardShortcut(keys.menu(.addText))
                 Button("Add Solid") { model.addAtPlayhead(.solid) }
-                Button(model.captionsMenuTitle) { model.captionsFromMenu() }
+                Button(L(model.captionsMenuTitle)) { model.captionsFromMenu() }
                     .disabled(!model.canCaption)
                 Divider()
                 Button("Add Video Track") { model.addTrack(.video) }

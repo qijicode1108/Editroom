@@ -119,7 +119,7 @@ struct WindowRoot: View {
                                 .padding(.trailing, 8)
                         }
                         PillButton(title: "Export", prominent: true) { model.showExport = true }
-                            .help("Export (\(ShortcutStore.shared.combos(.export).first?.display ?? "⌘E"))")
+                            .help(L("Export ({0})", ShortcutStore.shared.combos(.export).first?.display ?? "⌘E"))
                     }
                     .frame(width: max(560, width - 104))
                     .id(themes.look)
@@ -319,7 +319,7 @@ struct MagicButton: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.text)
             }
-            Text(text)
+            Text(L(text))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(Theme.text)
         }
@@ -330,7 +330,7 @@ struct MagicButton: View {
             // Right-aligned, so it grows to the left, away from the button.
             // Kept at its own size (long ones cut short by hand): in the toolbar, anything that can
             // shrink is shrunk, and the button must never be.
-            Text(Self.clipped(status ?? ""))
+            Text(L(Self.clipped(status ?? "")))
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.text.opacity(0.6))
                 .monospacedDigit()
@@ -396,8 +396,8 @@ struct MagicButton: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             connections.refresh()
         }
-        .help(working ? "Stop Magic (esc)" : !hasMedia ? "Import some clips first"
-              : "Magic: have Claude or ChatGPT edit, or make a quick cut")
+        .help(L(working ? "Stop Magic (esc)" : !hasMedia ? "Import some clips first"
+              : "Magic: have Claude or ChatGPT edit, or make a quick cut"))
         // One popover: what to make, or what the AI said when it finished.
         .popover(isPresented: Binding(get: { ai.asking || ai.note != nil },
                                       set: { if !$0 { ai.asking = false; ai.note = nil } }), arrowEdge: .bottom) {

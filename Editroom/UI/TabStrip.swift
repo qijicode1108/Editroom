@@ -70,7 +70,7 @@ private struct MoreTabsButton: View {
             menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
         } label: {
             HStack(spacing: 5) {
-                Text("\(hidden.count) more tab\(hidden.count == 1 ? "" : "s")")
+                Text(hidden.count == 1 ? L("1 more tab") : L("{0} more tabs", "\(hidden.count)"))
                     .font(.system(size: 12.5, weight: .medium))
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
@@ -202,7 +202,7 @@ private struct TabCloseButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help("Close Tab (\(ShortcutStore.shared.combos(.closeTab).first?.display ?? "⌘W"))")
+        .help(L("Close Tab ({0})", ShortcutStore.shared.combos(.closeTab).first?.display ?? "⌘W"))
     }
 }
 
@@ -221,6 +221,6 @@ private struct NewTabButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help("New Tab (\(ShortcutStore.shared.combos(.new).first?.display ?? "⌘N"))")
+        .help(L("New Tab ({0})", ShortcutStore.shared.combos(.new).first?.display ?? "⌘N"))
     }
 }

@@ -895,13 +895,13 @@ final class EditorModel: ObservableObject {
             // Test launches (`--open`, `--selftest`) don't change what opens next time.
             if !CommandLine.arguments.contains("--selftest"), !CommandLine.arguments.contains("--open") { lastSession = url.path }
         } catch {
-            importError = "Couldn't open \(url.lastPathComponent)."
+            importError = L("Couldn't open {0}.", url.lastPathComponent)
         }
     }
 
     var title: String {
         if needsRestore, let last = lastSession, last != "untitled" { return URL(fileURLWithPath: last).deletingPathExtension().lastPathComponent }
-        return fileURL?.deletingPathExtension().lastPathComponent ?? "Untitled"
+        return fileURL?.deletingPathExtension().lastPathComponent ?? L("Untitled")
     }
     /// For its tab: unsaved changes, including ones waiting in a tab not reopened yet.
     var showsUnsaved: Bool {
@@ -1209,7 +1209,7 @@ final class EditorModel: ObservableObject {
             editingMarker = here.id
             return
         }
-        let m = Marker(time: t, name: "Marker \((project.markers?.count ?? 0) + 1)")
+        let m = Marker(time: t, name: L("Marker {0}", "\((project.markers?.count ?? 0) + 1)"))
         mutate { p in p.markers = (p.markers ?? []) + [m] }
     }
 
@@ -1600,7 +1600,7 @@ final class EditorModel: ObservableObject {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.allowedContentTypes = Self.importTypes
-        panel.prompt = "Import"
+        panel.prompt = L("Import")
         guard panel.runModal() == .OK else { return }
         importFiles(panel.urls)
     }
@@ -1666,13 +1666,14 @@ final class EditorModel: ObservableObject {
             let before = project.folders
             project.pruneFolders(keeping: importingFolders)
             for f in linked where project.folders?.contains(where: { $0.id == f.id }) != true {
-                importError = "There's no media in “\(f.name)”."
+                importError = L("There's no media in “{0}”.", f.name)
             }
             if project.folders != before { objectWillChange.send() }
             if !failed.isEmpty {
-                let hint = FFmpeg.binary == nil ? " Install ffmpeg to import formats macOS can't decode." : ""
-                let shown = failed.prefix(8).joined(separator: ", ") + (failed.count > 8 ? " and \(failed.count - 8) more" : "")
-                importError = "Couldn't import " + shown + "." + hint
+                let hint = FFmpeg.binary == nil ? L(" Install ffmpeg to import formats macOS can't decode.") : ""
+                let shown = failed.prefix(8).joined(separator: ", ")
+                let more = failed.count > 8 ? L(" and {0} more", "\(failed.count - 8)") : ""
+                importError = L("Couldn't import {0}{1}.", shown, more) + hint
             }
             // Brought in by hand (not by an agent, or found in a linked folder): shown where it sits in Media,
             // picked and scrolled to, so it's clear what came in.
@@ -1884,8 +1885,8 @@ final class EditorModel: ObservableObject {
     func locateFolder(_ id: UUID) {
         guard let f = project.folders?.first(where: { $0.id == id }) else { return }
         let panel = NSOpenPanel()
-        panel.message = "Locate the folder “\(f.name)”"
-        panel.prompt = "Locate"
+        panel.message = L("Locate the folder “{0}”", f.name)
+        panel.prompt = L("Locate")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -1925,11 +1926,13 @@ final class EditorModel: ObservableObject {
         project.settingsLocked = true
         if asset.width == project.width, asset.height == project.height, fps == project.fps { return }
         let alert = EditroomAlert()
-        alert.messageText = "Match the sequence to “\(asset.name)”?"
-        alert.informativeText = "\(asset.width) × \(asset.height) · \(InspectorView.fpsLabel(fps))\nThe sequence is currently \(project.width) × \(project.height) · \(InspectorView.fpsLabel(project.fps))."
-        alert.addButton(withTitle: "Match")
+        alert.messageText = L("Match the sequence to “{0}”?", asset.name)
+        alert.informativeText = L("{0} × {1} · {2}\nThe sequence is currently {3} × {4} · {5}.",
+                                  "\(asset.width)", "\(asset.height)", InspectorView.fpsLabel(fps),
+                                  "\(project.width)", "\(project.height)", InspectorView.fpsLabel(project.fps))
+        alert.addButton(withTitle: L("Match"))
         // Esc keeps the sequence as it is.
-        alert.addButton(withTitle: "Keep Current").keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L("Keep Current")).keyEquivalent = "\u{1b}"
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         mutate { p in
             p.width = asset.width
@@ -2029,11 +2032,11 @@ final class EditorModel: ObservableObject {
             let names = project.assets.filter { loose.contains($0.id) }.map(\.name) + folders.map { tree.name($0) }
             let alert = EditroomAlert()
             alert.messageText = names.count == 1
-                ? (folders.isEmpty ? "Delete “\(names[0])”?" : "Delete the folder “\(names[0])”?")
-                : "Delete \(names.count) items?"
-            alert.informativeText = "\(clipCount) clip\(clipCount == 1 ? " on the timeline uses" : "s on the timeline use") \(names.count == 1 ? "it" : "them") and will be deleted too. The files stay on your Mac, and Undo brings everything back."
-            alert.addButton(withTitle: "Delete")
-            alert.addButton(withTitle: "Cancel")
+                ? (folders.isEmpty ? L("Delete “{0}”?", names[0]) : L("Delete the folder “{0}”?", names[0]))
+                : L("Delete {0} items?", "\(names.count)")
+            alert.informativeText = L("The timeline has {0} clip(s) that use the selected items and will be deleted too. The files stay on your Mac, and Undo brings everything back.", "\(clipCount)")
+            alert.addButton(withTitle: L("Delete"))
+            alert.addButton(withTitle: L("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         let importing = importingFolders
@@ -2395,12 +2398,12 @@ final class EditorModel: ObservableObject {
         // Nothing could be captioned: say why, rather than nothing happening.
         let sound = project.captionTargets(selection)
         let alert = EditroomAlert()
-        alert.messageText = "Nothing to caption"
+        alert.messageText = L("Nothing to caption")
         alert.informativeText = selection.isEmpty
-            ? "Captions come from what's said in clips of people talking. Add some to the timeline, or pick a clip with sound."
-            : sound.isEmpty ? "The picked clips have no sound to caption."
-            : project.unlocked(sound).isEmpty ? "The picked clips are on locked tracks. Unlock them to add captions."
-            : "The picked clips have nothing said in them to caption."
+            ? L("Captions come from what's said in clips of people talking. Add some to the timeline, or pick a clip with sound.")
+            : sound.isEmpty ? L("The picked clips have no sound to caption.")
+            : project.unlocked(sound).isEmpty ? L("The picked clips are on locked tracks. Unlock them to add captions.")
+            : L("The picked clips have nothing said in them to caption.")
         alert.runModal()
     }
 
@@ -2443,9 +2446,9 @@ final class EditorModel: ObservableObject {
             guard !CommandLine.arguments.contains("--selftest") else { return }
             let name = clips.count == 1 ? clips[0].assetID.flatMap { self.project.asset($0)?.name } : nil
             let alert = EditroomAlert()
-            alert.messageText = "No speech found"
-            alert.informativeText = (name.map { "Nothing is said in \($0)" } ?? "Nothing is said in the picked clips")
-                + ". Captions come from what's said, and this seems to be only music or other sound."
+            alert.messageText = L("No speech found")
+            alert.informativeText = (name.map { L("Nothing is said in {0}", $0) } ?? L("Nothing is said in the picked clips"))
+                + L(". Captions come from what's said, and this seems to be only music or other sound.")
             alert.runModal()
         }
     }
@@ -3079,10 +3082,10 @@ final class EditorModel: ObservableObject {
             guard !quitting, isDirty, !project.clips.isEmpty else { return true }
             if fileURL != nil { autosaveNow(); return true }
             let alert = EditroomAlert()
-            alert.messageText = "Discard unsaved changes?"
-            alert.informativeText = "Your changes to “\(title)” will be lost."
-            alert.addButton(withTitle: "Discard")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = L("Discard unsaved changes?")
+            alert.informativeText = L("Your changes to “{0}” will be lost.", title)
+            alert.addButton(withTitle: L("Discard"))
+            alert.addButton(withTitle: L("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return false }
             dropUnsaved()
             return true
@@ -3090,11 +3093,11 @@ final class EditorModel: ObservableObject {
         commitLive()
         guard isDirty, !(project.clips.isEmpty && project.assets.isEmpty) else { return true }
         let alert = EditroomAlert()
-        alert.messageText = "Save changes to “\(title)”?"
-        alert.informativeText = "Your changes will be lost if you don't save them."
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        let dont = alert.addButton(withTitle: "Don't Save")
+        alert.messageText = L("Save changes to “{0}”?", title)
+        alert.informativeText = L("Your changes will be lost if you don't save them.")
+        alert.addButton(withTitle: L("Save"))
+        alert.addButton(withTitle: L("Cancel"))
+        let dont = alert.addButton(withTitle: L("Don't Save"))
         dont.keyEquivalent = "d"
         dont.keyEquivalentModifierMask = .command
         switch alert.runModal() {
@@ -3155,7 +3158,7 @@ final class EditorModel: ObservableObject {
 
     func openRecent(_ url: URL) {
         guard FileManager.default.fileExists(atPath: url.path) else {
-            importError = "“\(url.lastPathComponent)” can't be found. It may have been moved or deleted."
+            importError = L("“{0}” can't be found. It may have been moved or deleted.", url.lastPathComponent)
             return
         }
         Workspace.shared.open(url)
@@ -3208,7 +3211,7 @@ final class EditorModel: ObservableObject {
             isDirty = false
             lastSession = url.path
         } catch {
-            importError = "Couldn't save to \(url.lastPathComponent)."
+            importError = L("Couldn't save to {0}.", url.lastPathComponent)
         }
     }
 
@@ -3396,8 +3399,8 @@ final class EditorModel: ObservableObject {
         guard let asset = project.assets.first(where: { $0.id == id }) else { return }
         let original = URL(fileURLWithPath: asset.path)
         let panel = NSOpenPanel()
-        panel.message = "Locate “\(original.lastPathComponent)”"
-        panel.prompt = "Locate"
+        panel.message = L("Locate “{0}”", original.lastPathComponent)
+        panel.prompt = L("Locate")
         panel.allowedContentTypes = Self.importTypes
         panel.allowsOtherFileTypes = true
         panel.nameFieldStringValue = original.lastPathComponent
@@ -3406,7 +3409,7 @@ final class EditorModel: ObservableObject {
             if await relink(id, to: url) {
                 if thenOthers, let next = missingAssets.first { locate(next.id, thenOthers: true) }
             } else {
-                importError = "“\(url.lastPathComponent)” can't be used in place of “\(original.lastPathComponent)”."
+                importError = L("“{0}” can't be used in place of “{1}”.", url.lastPathComponent, original.lastPathComponent)
             }
         }
     }
@@ -3418,20 +3421,20 @@ final class EditorModel: ObservableObject {
         if let f = project.folders?.first(where: { f in !MediaFolder.isFolder(f.path) && missing.contains { MediaFolder.contains(f.path, $0.path) } }) {
             let n = missing.filter { MediaFolder.contains(f.path, $0.path) }.count
             let alert = EditroomAlert()
-            alert.messageText = "The folder “\(f.name)” is missing"
-            alert.informativeText = "\(n) item\(n == 1 ? " in it can't" : "s in it can't") be found. Locate the folder and everything in it is found again."
-            alert.addButton(withTitle: "Locate…")
-            alert.addButton(withTitle: "Not Now")
+            alert.messageText = L("The folder “{0}” is missing", f.name)
+            alert.informativeText = L("{0} item(s) in it can't be found. Locate the folder and everything in it is found again.", "\(n)")
+            alert.addButton(withTitle: L("Locate…"))
+            alert.addButton(withTitle: L("Not Now"))
             if alert.runModal() == .alertFirstButtonReturn { locateFolder(f.id) }
             return
         }
         let names = missing.prefix(6).map { URL(fileURLWithPath: $0.path).lastPathComponent }
         let alert = EditroomAlert()
-        alert.messageText = missing.count == 1 ? "1 media file is missing" : "\(missing.count) media files are missing"
+        alert.messageText = missing.count == 1 ? L("1 media file is missing") : L("{0} media files are missing", "\(missing.count)")
         alert.informativeText = names.joined(separator: "\n") + (missing.count > names.count ? "\n…" : "")
-            + "\n\nLocate one and any others in the same folder are found too."
-        alert.addButton(withTitle: "Locate…")
-        alert.addButton(withTitle: "Not Now")
+            + L("\n\nLocate one and any others in the same folder are found too.")
+        alert.addButton(withTitle: L("Locate…"))
+        alert.addButton(withTitle: L("Not Now"))
         if alert.runModal() == .alertFirstButtonReturn { locate(first.id, thenOthers: true) }
     }
 }

@@ -10,6 +10,12 @@ Because it's open source, you can download the Xcode project and add, remove, or
 
 ![Editroom](docs/screenshot.webp)
 
+## 简体中文
+
+本仓库是 Editroom 1.3.7 的简体中文社区汉化分支。应用跟随 macOS 语言显示中文；界面文本已汉化，Magic 的提示词示例与 AI 回复保留英文。翻译维护与构建说明见 [LOCALIZATION.md](LOCALIZATION.md)。
+
+![简体中文界面](docs/screenshot-zh.png)
+
 ## Installation
 
 Download the latest release from [GitHub Releases](https://github.com/robbietilton/Editroom/releases/latest), open the DMG and drag Editroom to Applications. Editroom checks for updates itself (Editroom › Check for Updates…).

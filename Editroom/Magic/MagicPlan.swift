@@ -6,9 +6,9 @@ enum MagicGradeKey: CaseIterable {
 
     var label: String {
         switch self {
-        case .exposure: return "Exposure"
-        case .contrast: return "Contrast"
-        case .saturation: return "Saturation"
+        case .exposure: return L("Exposure")
+        case .contrast: return L("Contrast")
+        case .saturation: return L("Saturation")
         }
     }
 
@@ -66,22 +66,22 @@ enum MagicEdit {
         switch self {
         case .place(let clips, _):
             switch clips.first?.kind {
-            case .audio: return "Music"
-            case .text: return "Title"
-            default: return "Place"
+            case .audio: return L("Music")
+            case .text: return L("Title")
+            default: return L("Place")
             }
-        case .trimHead, .trimTail: return "Trim"
-        case .move: return "Move"
-        case .blade: return "✂ Cut"
-        case .remove: return "Delete"
-        case .change(_, let label, _): return label
+        case .trimHead, .trimTail: return L("Trim")
+        case .move: return L("Move")
+        case .blade: return "✂ " + L("Cut")
+        case .remove: return L("Delete")
+        case .change(_, let label, _): return L(label)
         case .type(_, let text):
             let n = Int((Double(text.count) * min(1, max(0, p))).rounded(.down))
             return String(text.prefix(n)) + (n < text.count ? "|" : "")
         case .gain(_, _, let to): return String(format: "%.0f dB", to).replacingOccurrences(of: "-", with: "−")
-        case .fadeIn: return "Fade in"
-        case .fadeOut: return "Fade out"
-        case .look(_, let name): return name
+        case .fadeIn: return L("Fade in")
+        case .fadeOut: return L("Fade out")
+        case .look(_, let name): return L(name)
         case .grade(_, let key, _): return key.label
         case .transition(_, let t): return t.kind.label
         }

@@ -41,7 +41,7 @@ struct ExportSheet: View {
             return ("\(item.0) (\(Int(s.width)) × \(Int(s.height)))", h)
         }
         let source = size(nil)
-        return [("Source (\(Int(source.width)) × \(Int(source.height)))", nil)] + scaled
+        return [(L("Source ({0} × {1})", "\(Int(source.width))", "\(Int(source.height))"), nil)] + scaled
     }
 
     private var isVideo: Bool { settings.format == .mp4 }
@@ -145,7 +145,7 @@ struct ExportSheet: View {
                 row("Shape") {
                     SheetMenu(label: settings.shape.label, height: h) {
                         ForEach(ExportSettings.Shape.allCases, id: \.self) { shape in
-                            Button(shape.label) {
+                            Button(L(shape.label)) {
                                 settings.shape = shape
                                 settings.reframe = CGPoint(x: 0.5, y: 0.5)
                             }
@@ -183,7 +183,7 @@ struct ExportSheet: View {
                             Divider()
                         }
                         ForEach(Self.loudnessTargets, id: \.0) { item in
-                            Button(item.0) {
+                            Button(L(item.0)) {
                                 settings.includeAudio = true
                                 settings.loudness = item.1
                             }
@@ -202,7 +202,7 @@ struct ExportSheet: View {
 
     private func row<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 0) {
-            Text(title)
+            Text(L(title))
                 .font(.system(size: 11.5))
                 .foregroundStyle(SheetStyle.label)
                 .frame(width: 84, alignment: .leading)
@@ -230,7 +230,7 @@ struct ExportSheet: View {
                         if isVideo, Upscaler.shared.available, max(size.width, size.height) > CGFloat(max(p.width, p.height)) + 1 {
                             HStack(spacing: 5) {
                                 Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 9.5, weight: .semibold))
-                                Text("Upscaled from \(min(p.width, p.height))p").font(.system(size: 11, weight: .medium))
+                                Text(L("Upscaled from {0}p", "\(min(p.width, p.height))")).font(.system(size: 11, weight: .medium))
                             }
                             .foregroundStyle(Color(hex: 0xF2F2F0))
                             .padding(.horizontal, 7)
@@ -254,7 +254,7 @@ struct ExportSheet: View {
                     Spacer(minLength: 8)
                     statDivider
                     Spacer(minLength: 8)
-                    stat("doc", "\(out.clips.count) clips")
+                    stat("doc", L("{0} clips", "\(out.clips.count)"))
                 } else if isVideo {
                     stat("display", "\(Int(size.width)) × \(Int(size.height))")
                     Spacer(minLength: 8)
@@ -293,9 +293,10 @@ struct ExportSheet: View {
                     .foregroundStyle(SheetStyle.label)
             }
             VStack(alignment: .leading, spacing: 6) {
-                xmlSummaryLine("film", "\(p.videoTracks.count) video tracks · \(vClips) clips")
-                xmlSummaryLine("waveform", "\(p.audioTracks.count) audio tracks · \(aClips) clips")
-                xmlSummaryLine("slider.horizontal.3", "Cuts, transforms, speed, dissolves, audio levels\(markers > 0 ? ", \(markers) markers" : "")")
+                xmlSummaryLine("film", L("{0} video tracks · {1} clips", "\(p.videoTracks.count)", "\(vClips)"))
+                xmlSummaryLine("waveform", L("{0} audio tracks · {1} clips", "\(p.audioTracks.count)", "\(aClips)"))
+                xmlSummaryLine("slider.horizontal.3",
+                              L("Cuts, transforms, speed, dissolves, audio levels") + (markers > 0 ? L(", {0} markers", "\(markers)") : ""))
             }
             Spacer(minLength: 0)
             Text("Editroom-only effects (color grades, voice isolation, equalizers, speed ramps) don't transfer via XML.")
@@ -345,7 +346,7 @@ struct ExportSheet: View {
             bits = 48000 * 24 * 2
         }
         let megabytes = bits * settings.output(p).duration / 8 / 1_000_000
-        return megabytes >= 1000 ? String(format: "~%.1f GB", megabytes / 1000) : String(format: "~%.0f MB", max(1, megabytes))
+        return megabytes >= 1000 ? String(format: L("~%.1f GB"), megabytes / 1000) : String(format: L("~%.0f MB"), max(1, megabytes))
     }
 
     // MARK: Actions
@@ -375,7 +376,7 @@ struct ExportSheet: View {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.directoryURL = folder
-        panel.prompt = "Choose"
+        panel.prompt = L("Choose")
         if panel.runModal() == .OK, let url = panel.url { folder = url }
     }
 
@@ -392,20 +393,20 @@ struct ExportSheet: View {
         let url = folder.appendingPathComponent(clean + "." + settings.fileExtension)
         if FileManager.default.fileExists(atPath: url.path) {
             let alert = EditroomAlert()
-            alert.messageText = "Replace “\(url.lastPathComponent)”?"
-            alert.informativeText = "A file with this name already exists in \(folder.lastPathComponent)."
-            alert.addButton(withTitle: "Replace")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = L("Replace “{0}”?", url.lastPathComponent)
+            alert.informativeText = L("A file with this name already exists in {0}.", folder.lastPathComponent)
+            alert.addButton(withTitle: L("Replace"))
+            alert.addButton(withTitle: L("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         model.commitLive()
         let p = model.project
         if settings.format == .wav && !p.clips.contains(where: { $0.kind == .audio }) {
-            failure = "There's no audio on the timeline."
+            failure = L("There's no audio on the timeline.")
             return
         }
         if settings.format == .fcpxml && p.clips.isEmpty {
-            failure = "There's nothing on the timeline."
+            failure = L("There's nothing on the timeline.")
             return
         }
         model.setExportTarget(name: clean, directory: folder.path)
@@ -712,7 +713,7 @@ struct PillButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(L(title))
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(prominent ? Theme.onText : Theme.text)
                 .padding(.horizontal, large ? 18 : 15)
@@ -761,7 +762,7 @@ private struct SheetMenu<Content: View>: View {
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accent)
                 }
-                Text(label).font(.system(size: 11.5, weight: .medium)).foregroundStyle(SheetStyle.text).lineLimit(1)
+                Text(L(label)).font(.system(size: 11.5, weight: .medium)).foregroundStyle(SheetStyle.text).lineLimit(1)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .bold)).foregroundStyle(SheetStyle.text.opacity(0.85))
             }

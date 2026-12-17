@@ -398,11 +398,11 @@ struct TransportBar: View {
                 .help("Output level, left and right")
                 Menu {
                     ForEach(Self.zooms, id: \.0) { item in
-                        Button(item.0) { zoom = item.1 }
+                        Button(L(item.0)) { zoom = item.1 }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(Self.zooms.first { $0.1 == zoom }?.0 ?? "Fit")
+                        Text(L(Self.zooms.first { $0.1 == zoom }?.0 ?? "Fit"))
                             .font(.system(size: 11.5, weight: .medium))
                         Image(systemName: "chevron.down").font(.system(size: 7.5, weight: .bold))
                     }
@@ -506,13 +506,13 @@ private struct EmptyViewerPrompt: View {
                 }
                 .frame(width: 96, height: 70)
                 // Centred when they wrap (a vertical frame is narrow), and kept off the dashed edge.
-                Text(hasMedia ? "Drag media from the library to the timeline" : "Drop video, audio or images anywhere")
+                Text(L(hasMedia ? "Drag media from the library to the timeline" : "Drop video, audio or images anywhere"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(hasMedia ? "or double-click it to add it at the playhead"
-                              : "or press ⌘I to import  ·  MP4, MOV, MKV, WebM, WAV, MP3, JPG, PNG")
+                Text(L(hasMedia ? "or double-click it to add it at the playhead"
+                              : "or press ⌘I to import  ·  MP4, MOV, MKV, WebM, WAV, MP3, JPG, PNG"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(faint)
                     .multilineTextAlignment(.center)

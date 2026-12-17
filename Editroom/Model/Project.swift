@@ -110,10 +110,10 @@ enum FadeCurve: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .linear: return "Linear"
-        case .easeIn: return "Exponential"
-        case .easeOut: return "Logarithmic"
-        case .smooth: return "S-Curve"
+        case .linear: return L("Linear")
+        case .easeIn: return L("Exponential")
+        case .easeOut: return L("Logarithmic")
+        case .smooth: return L("S-Curve")
         }
     }
 
@@ -270,9 +270,9 @@ enum TransitionKind: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .dissolve: return "Dissolve"
-        case .dipToBlack: return "Dip to Black"
-        case .wipe: return "Wipe"
+        case .dissolve: return L("Dissolve")
+        case .dipToBlack: return L("Dip to Black")
+        case .wipe: return L("Wipe")
         }
     }
 }
@@ -338,7 +338,7 @@ struct ClipMask: Codable, Hashable {
 struct HueSaturation: Codable, Hashable {
     enum Range: String, Codable, CaseIterable, CodingKeyRepresentable {
         case master, reds, yellows, greens, cyans, blues, magentas
-        var label: String { rawValue.capitalized }
+        var label: String { L(rawValue.capitalized) }
         /// The middle of the range on the colour wheel, in degrees (nil for Master: every colour).
         var hue: Double? {
             switch self {
@@ -431,24 +431,24 @@ enum BlendMode: String, Codable, CaseIterable {
 
     var label: String {
         switch self {
-        case .normal: "Normal"
-        case .darken: "Darken"
-        case .multiply: "Multiply"
-        case .colorBurn: "Color Burn"
-        case .linearBurn: "Linear Burn"
-        case .lighten: "Lighten"
-        case .screen: "Screen"
-        case .colorDodge: "Color Dodge"
-        case .add: "Add"
-        case .overlay: "Overlay"
-        case .softLight: "Soft Light"
-        case .hardLight: "Hard Light"
-        case .difference: "Difference"
-        case .exclusion: "Exclusion"
-        case .hue: "Hue"
-        case .saturation: "Saturation"
-        case .color: "Color"
-        case .luminosity: "Luminosity"
+        case .normal: L("Normal")
+        case .darken: L("Darken")
+        case .multiply: L("Multiply")
+        case .colorBurn: L("Color Burn")
+        case .linearBurn: L("Linear Burn")
+        case .lighten: L("Lighten")
+        case .screen: L("Screen")
+        case .colorDodge: L("Color Dodge")
+        case .add: L("Add")
+        case .overlay: L("Overlay")
+        case .softLight: L("Soft Light")
+        case .hardLight: L("Hard Light")
+        case .difference: L("Difference")
+        case .exclusion: L("Exclusion")
+        case .hue: L("Hue")
+        case .saturation: L("Saturation")
+        case .color: L("Color")
+        case .luminosity: L("Luminosity")
         }
     }
 

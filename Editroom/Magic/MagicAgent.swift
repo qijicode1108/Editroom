@@ -220,7 +220,7 @@ final class MagicAgent: ObservableObject {
     /// "Opus 5.5 · Low"
     func modelLabel(for kind: Kind) -> String {
         let e = effort(for: kind)
-        return e.isEmpty ? modelName(for: kind) : "\(modelName(for: kind)) · \(Self.effortName(e))"
+        return e.isEmpty ? modelName(for: kind) : "\(modelName(for: kind)) · \(L(Self.effortName(e)))"
     }
 
     /// The AI the popover's tab is on, if it's ready to use.
@@ -451,13 +451,13 @@ final class MagicAgent: ObservableObject {
         running = true
         agent = kind
         note = nil
-        status = "\(kind.name) is starting"
+        status = L("{0} is starting", kind.name)
         started = Date()
         runDetail = modelLabel(for: kind)
         log("MAGIC AI \(kind.rawValue) request \"\(request)\"")
         Task {
             guard await serverReady() else {
-                alert("Couldn't start Magic", "Editroom couldn't open its connection for \(kind.name).")
+                alert(L("Couldn't start Magic"), L("Editroom couldn't open its connection for {0}.", kind.name))
                 return done()
             }
             guard await signIn(kind, cli) else { return done() }
@@ -465,7 +465,7 @@ final class MagicAgent: ObservableObject {
             let d = MCPDraft.open(model.project, model: model)
             d.playhead = pointers.playhead
             draft = d
-            status = "\(kind.name) is thinking"
+            status = L("{0} is thinking", kind.name)
             // The thinking show, driven by its tool calls (see MCPHandler).
             MagicThinking.begin(model: model, name: kind.name, color: MCPTools.color(for: kind == .gemini ? "Antigravity" : kind.name))
             launch(kind, cli, url: "\(endpoint)?draft=\(d.token)", brief: Self.brief(request: request, project: model.project, pointers: pointers))
@@ -507,18 +507,18 @@ final class MagicAgent: ObservableObject {
         if await signedIn(kind, cli) { return true }
         if kind == .gemini { askToSignInToAntigravity(); return false }
         let ask = EditroomAlert()
-        ask.messageText = "Sign in to \(kind.name)"
+        ask.messageText = L("Sign in to {0}", kind.name)
         ask.informativeText = kind == .claude
-            ? "Magic uses Claude through Claude Code on this Mac, with your Claude plan. It needs signing in once, in your browser."
-            : "Magic uses ChatGPT through Codex, which comes with the ChatGPT app, with your ChatGPT plan. It needs signing in once, in your browser."
-        ask.addButton(withTitle: "Sign In")
-        ask.addButton(withTitle: "Cancel")
+            ? L("Magic uses Claude through Claude Code on this Mac, with your Claude plan. It needs signing in once, in your browser.")
+            : L("Magic uses ChatGPT through Codex, which comes with the ChatGPT app, with your ChatGPT plan. It needs signing in once, in your browser.")
+        ask.addButton(withTitle: L("Sign In"))
+        ask.addButton(withTitle: L("Cancel"))
         guard ask.runModal() == .alertFirstButtonReturn else { return false }
-        status = "Signing in to \(kind.name)"
+        status = L("Signing in to {0}", kind.name)
         let out = await run(cli, kind == .claude ? ["auth", "login", "--claudeai"] : ["login"])
         guard !stopped else { return false }
         if await signedIn(kind, cli) { return true }
-        alert("\(kind.name) isn't signed in", out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
+        alert(L("{0} isn't signed in", kind.name), out.isEmpty ? L("Signing in didn't finish.") : String(out.prefix(600)))
         return false
     }
 
@@ -541,10 +541,10 @@ final class MagicAgent: ObservableObject {
     /// Antigravity's CLI uses the Antigravity app's Google sign-in: that's where it's done, not here.
     private func askToSignInToAntigravity() {
         let ask = EditroomAlert()
-        ask.messageText = "Sign in to Antigravity"
-        ask.informativeText = "Magic uses Gemini through Antigravity, with your Google plan. Open Antigravity, sign in there, then try again."
-        ask.addButton(withTitle: "Open Antigravity")
-        ask.addButton(withTitle: "Cancel")
+        ask.messageText = L("Sign in to Antigravity")
+        ask.informativeText = L("Magic uses Gemini through Antigravity, with your Google plan. Open Antigravity, sign in there, then try again.")
+        ask.addButton(withTitle: L("Open Antigravity"))
+        ask.addButton(withTitle: L("Cancel"))
         guard ask.runModal() == .alertFirstButtonReturn, let url = AgentConnect.appURL(AgentConnect.antigravityBundleID) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
@@ -665,7 +665,7 @@ final class MagicAgent: ObservableObject {
         do {
             try p.run()
         } catch {
-            alert("Couldn't start \(kind.name)", error.localizedDescription)
+            alert(L("Couldn't start {0}", kind.name), error.localizedDescription)
             return done()
         }
         if kind != .gemini { input.fileHandleForWriting.write(Data(brief.utf8)) }
@@ -749,25 +749,25 @@ final class MagicAgent: ObservableObject {
     private func toolCalled(_ tool: String) {
         guard let kind = agent else { return }
         log("MAGIC AI tool \(tool)")
-        status = "\(kind.name) is " + Self.doing(tool)
+        status = L("{0} is {1}", kind.name, Self.doing(tool))
     }
 
     private static func doing(_ tool: String) -> String {
         switch tool {
-        case "list_media", "get_project", "list_looks": "reading"
-        case "look_at_media": "watching"
-        case "note_media": "noting"
-        case "analyze_media": "studying"
-        case "get_transcript": "listening"
-        case "add_clip", "trim_clip", "move_clip", "split_clip", "delete_clips", "remove_range", "set_sequence", "add_track": "cutting"
-        case "set_grade": "grading"
-        case "add_title", "set_title_style": "titling"
-        case "search_media": "searching"
-        case "set_marker", "delete_markers", "set_in_out": "marking"
-        case "set_transform", "freeze_frame", "reverse_clip", "detach_audio", "duplicate_clip", "add_solid", "set_solid_color", "set_track": "editing"
-        case "set_audio", "set_transition": "finishing"
-        case "get_frame", "playback", "history": "checking"
-        default: "thinking"
+        case "list_media", "get_project", "list_looks": L("reading")
+        case "look_at_media": L("watching")
+        case "note_media": L("noting")
+        case "analyze_media": L("studying")
+        case "get_transcript": L("listening")
+        case "add_clip", "trim_clip", "move_clip", "split_clip", "delete_clips", "remove_range", "set_sequence", "add_track": L("cutting")
+        case "set_grade": L("grading")
+        case "add_title", "set_title_style": L("titling")
+        case "search_media": L("searching")
+        case "set_marker", "delete_markers", "set_in_out": L("marking")
+        case "set_transform", "freeze_frame", "reverse_clip", "detach_audio", "duplicate_clip", "add_solid", "set_solid_color", "set_track": L("editing")
+        case "set_audio", "set_transition": L("finishing")
+        case "get_frame", "playback", "history": L("checking")
+        default: L("thinking")
         }
     }
 
@@ -789,11 +789,11 @@ final class MagicAgent: ObservableObject {
         }
         if let failure, edits.isEmpty {
             log("MAGIC AI failure: \(failure) \(stderr.suffix(400))")
-            return alert("\(kind.name) couldn't make the edit", String(failure.prefix(600)))
+            return alert(L("{0} couldn't make the edit", kind.name), String(failure.prefix(600)))
         }
         if edits.isEmpty, code != 0 {
             log("MAGIC AI failure: exit \(code) \(stderr.suffix(400))")
-            return alert("\(kind.name) couldn't make the edit", String((stderr.isEmpty ? "It stopped (code \(code))." : stderr).suffix(600)))
+            return alert(L("{0} couldn't make the edit", kind.name), String((stderr.isEmpty ? L("It stopped (code {0}).", "\(code)") : stderr).suffix(600)))
         }
         let said = lastMessage.trimmingCharacters(in: .whitespacesAndNewlines)
         // Played now, even from another app: it doesn't wait to be watched (the Dock icon bounces to say so).
@@ -813,25 +813,25 @@ final class MagicAgent: ObservableObject {
     private func signInAgain(_ kind: Kind) {
         if kind == .gemini { return askToSignInToAntigravity() }
         let ask = EditroomAlert()
-        ask.messageText = "Sign in to \(kind.name) again"
+        ask.messageText = L("Sign in to {0} again", kind.name)
         ask.informativeText = kind == .claude
-            ? "Claude Code's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again."
-            : "Codex's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again."
-        ask.addButton(withTitle: "Sign In")
-        ask.addButton(withTitle: "Cancel")
+            ? L("Claude Code's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again.")
+            : L("Codex's sign-in on this Mac has expired. Sign in again in your browser, and Magic will try your request again.")
+        ask.addButton(withTitle: L("Sign In"))
+        ask.addButton(withTitle: L("Cancel"))
         guard ask.runModal() == .alertFirstButtonReturn,
               let cli = kind.cli else { return }
         let retry = lastRun
         running = true
         stopped = false
-        status = "Signing in to \(kind.name)"
+        status = L("Signing in to {0}", kind.name)
         Task {
             let out = await run(cli, kind == .claude ? ["auth", "login", "--claudeai"] : ["login"])
             running = false
             status = nil
             guard !stopped else { return }
             guard await signedIn(kind, cli) else {
-                return alert("\(kind.name) isn't signed in", out.isEmpty ? "Signing in didn't finish." : String(out.prefix(600)))
+                return alert(L("{0} isn't signed in", kind.name), out.isEmpty ? L("Signing in didn't finish.") : String(out.prefix(600)))
             }
             log("MAGIC AI signed in again; asking again")
             if let retry, retry.kind == kind, let model {
@@ -878,8 +878,8 @@ final class MagicAgent: ObservableObject {
 
     private func alert(_ title: String, _ text: String) {
         let a = EditroomAlert()
-        a.messageText = title
-        a.informativeText = text
+        a.messageText = L(title)
+        a.informativeText = L(text)
         a.runModal()
     }
 

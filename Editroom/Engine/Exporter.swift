@@ -34,10 +34,10 @@ struct ExportSettings: Equatable {
 
         var label: String {
             switch self {
-            case .original: return "Sequence shape"
-            case .vertical: return "Vertical 9:16"
-            case .square: return "Square 1:1"
-            case .portrait: return "Portrait 4:5"
+            case .original: return L("Sequence shape")
+            case .vertical: return L("Vertical 9:16")
+            case .square: return L("Square 1:1")
+            case .portrait: return L("Portrait 4:5")
             }
         }
 
@@ -198,11 +198,11 @@ final class Exporter: ObservableObject {
                                                    reframe: settings.crops(project) ? settings.reframe : nil,
                                                    // Video drawn bigger than its pixels (a 1080p sequence at 4K) is upscaled, not stretched.
                                                    upscale: true) else {
-            state = .failed("The timeline is empty.")
+            state = .failed(L("The timeline is empty."))
             return
         }
         if wav && !built.hasAudio {
-            state = .failed("There's no audio on the timeline.")
+            state = .failed(L("There's no audio on the timeline."))
             return
         }
         // An equalizer can lift peaks past full, so sound that goes through one always goes through the limiter too.
@@ -262,7 +262,7 @@ final class ExportQueue: ObservableObject {
         var loudnessNote: String? {
             guard let target = settings.loudness, let reached else { return nil }
             let got = String(format: "%.1f LUFS", reached.lufs).replacingOccurrences(of: "-", with: "−")
-            return abs(reached.lufs - target) > 1 ? got + " (target \(Int(target.rounded())))".replacingOccurrences(of: "-", with: "−") : got
+            return abs(reached.lufs - target) > 1 ? got + L(" (target {0})", "\(Int(target.rounded()))").replacingOccurrences(of: "-", with: "−") : got
         }
     }
 
@@ -457,7 +457,7 @@ final class ExportJob {
                                     hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA])
             output.videoComposition = built.videoComposition
             output.alwaysCopiesSampleData = false
-            guard reader.canAdd(output) else { throw NSError(domain: "Editroom", code: 2, userInfo: [NSLocalizedDescriptionKey: "Couldn't set up video rendering."]) }
+            guard reader.canAdd(output) else { throw NSError(domain: "Editroom", code: 2, userInfo: [NSLocalizedDescriptionKey: L("Couldn't set up video rendering.")]) }
             reader.add(output)
 
             var compression: [String: Any] = [
@@ -486,7 +486,7 @@ final class ExportJob {
                 ],
             ])
             input.expectsMediaDataInRealTime = false
-            guard writer.canAdd(input) else { throw NSError(domain: "Editroom", code: 3, userInfo: [NSLocalizedDescriptionKey: "This resolution isn't supported by the encoder."]) }
+            guard writer.canAdd(input) else { throw NSError(domain: "Editroom", code: 3, userInfo: [NSLocalizedDescriptionKey: L("This resolution isn't supported by the encoder.")]) }
             writer.add(input)
             pairs.append((output, input))
         }
@@ -521,7 +521,7 @@ final class ExportJob {
             if built.usesEqualizer {
                 // Each track with an equalizer is read on its own, from this same reader.
                 guard let mix = EqualizedMix(built, reader: reader) else {
-                    throw NSError(domain: "Editroom", code: 7, userInfo: [NSLocalizedDescriptionKey: "Couldn't set up the equalizer."])
+                    throw NSError(domain: "Editroom", code: 7, userInfo: [NSLocalizedDescriptionKey: L("Couldn't set up the equalizer.")])
                 }
                 equalized = mix
                 output = mix.output
@@ -559,7 +559,7 @@ final class ExportJob {
                 }
             }
         }
-        guard !pairs.isEmpty else { throw NSError(domain: "Editroom", code: 4, userInfo: [NSLocalizedDescriptionKey: "Nothing to export."]) }
+        guard !pairs.isEmpty else { throw NSError(domain: "Editroom", code: 4, userInfo: [NSLocalizedDescriptionKey: L("Nothing to export.")]) }
     }
 
     func run(progress: @escaping (Double) -> Void, completion: @escaping (Error?) -> Void) {
@@ -622,10 +622,10 @@ final class ExportJob {
             let error: Error
             if self.reader.status == .failed || self.writer.status == .failed {
                 error = self.reader.error ?? self.writer.error
-                    ?? NSError(domain: "Editroom", code: 5, userInfo: [NSLocalizedDescriptionKey: "Export failed unexpectedly."])
+                    ?? NSError(domain: "Editroom", code: 5, userInfo: [NSLocalizedDescriptionKey: L("Export failed unexpectedly.")])
             } else if idle >= 90 {
                 error = NSError(domain: "Editroom", code: 6, userInfo: [
-                    NSLocalizedDescriptionKey: "Export stalled — the video encoder stopped responding. Try exporting at a lower resolution or shorter segment."
+                    NSLocalizedDescriptionKey: L("Export stalled — the video encoder stopped responding. Try exporting at a lower resolution or shorter segment.")
                 ])
             } else {
                 return

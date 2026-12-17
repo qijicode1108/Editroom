@@ -172,7 +172,9 @@ struct LibraryView: View {
                             }
                         }
                         if shown.isEmpty && folders.isEmpty && (model.incomingFiles.isEmpty || searching) {
-                            Text(search.contains("\"") || search.contains("“") ? "Nothing says \(search)" : "No media matches “\(search)”")
+                            Text(search.contains("\"") || search.contains("“")
+                                 ? L("Nothing says {0}", search)
+                                 : L("No media matches “{0}”", search))
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(Theme.textFaint)
                                 .frame(maxWidth: .infinity)
@@ -247,7 +249,7 @@ extension LibraryView {
             .keyboardShortcut("i", modifiers: .command)
         Divider()
         Picker("View as", selection: $layout) {
-            ForEach(MediaLayout.allCases) { Text($0.name).tag($0) }
+            ForEach(MediaLayout.allCases) { Text(L($0.name)).tag($0) }
         }
         .pickerStyle(.inline)
     }
@@ -265,8 +267,8 @@ private struct SearchField: View {
             Image(systemName: saying ? "text.bubble" : "magnifyingglass")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(saying ? Theme.text : Theme.textFaint)
-                .help(saying ? "Searching what's said in your clips" : "")
-            TextField(prompt, text: $text)
+                .help(L(saying ? "Searching what's said in your clips" : ""))
+            TextField(L(prompt), text: $text)
                 .textFieldStyle(.plain)
                 .font(.system(size: 11.5))
                 .foregroundStyle(Theme.text)
@@ -403,7 +405,7 @@ private struct AddButton: View {
                 model.dragPayload = payload
                 return NSItemProvider(object: ("editroom:" + (payload == .text ? "text" : "solid")) as NSString)
             }
-            .help(help)
+            .help(L(help))
     }
 }
 
@@ -441,14 +443,14 @@ private struct AssetActions: ViewModifier {
                 if !offline {
                     // Normally automatic (when Editroom comes back to the front); this is for being sure.
                     let ids = picked && pickedCount > 1 ? model.mediaSelection : [asset.id]
-                    Button(ids.count > 1 ? "Reload \(ids.count) Items from Disk" : "Reload from Disk") {
+                    Button(ids.count > 1 ? L("Reload {0} Items from Disk", "\(ids.count)") : L("Reload from Disk")) {
                         Task { await model.reloadMedia(ids) }
                     }
                 }
                 Divider()
                 // The picked items when this is one of them; otherwise just this one.
                 if picked, pickedCount > 1 {
-                    Button("Delete \(pickedCount) Items") { model.deleteSelected() }
+                    Button(L("Delete {0} Items", "\(pickedCount)")) { model.deleteSelected() }
                 } else {
                     Button("Delete") { model.removeAssets([asset.id]) }
                 }
@@ -480,8 +482,8 @@ private struct AssetRow: View {
     private var detail: String {
         switch asset.kind {
         case .video: Timecode.short(asset.duration)
-        case .audio: Timecode.short(asset.duration) + "  ·  Audio"
-        case .image: "Photo"
+        case .audio: Timecode.short(asset.duration) + "  ·  " + L("Audio")
+        case .image: L("Photo")
         }
     }
 
@@ -490,8 +492,8 @@ private struct AssetRow: View {
         var parts = [asset.name]
         if asset.kind != .image { parts.append(Timecode.short(asset.duration)) }
         if asset.width > 0 { parts.append("\(asset.width)×\(asset.height)") }
-        if asset.kind == .video, asset.fps > 0 { parts.append(String(format: "%g fps", (asset.fps * 100).rounded() / 100)) }
-        if asset.kind == .audio { parts.append("Audio") }
+        if asset.kind == .video, asset.fps > 0 { parts.append(L("{0} fps", String(format: "%g", (asset.fps * 100).rounded() / 100))) }
+        if asset.kind == .audio { parts.append(L("Audio")) }
         return parts.joined(separator: " · ")
     }
 
@@ -646,13 +648,15 @@ private struct FolderActions: ViewModifier {
                 Divider()
                 // The picked folders and items when this is one of them; otherwise just this folder.
                 if picked, pickedCount > 1 {
-                    Button("Delete \(pickedCount) Items") { model.deleteSelected() }
+                    Button(L("Delete {0} Items", "\(pickedCount)")) { model.deleteSelected() }
                 } else {
                     Button("Delete Folder") { model.removeFolder(folder) }
                 }
             }
-            .help(missing ? "\(tree.name(folder)) can't be found. Right-click to locate it."
-                  : "\(tree.name(folder)) · \(tree.count(under: folder)) item\(tree.count(under: folder) == 1 ? "" : "s"). Double-click to open; it follows the folder on your Mac.")
+            .help(missing
+                  ? L("{0} can't be found. Right-click to locate it.", tree.name(folder))
+                  : L("{0} · {1} items. Double-click to open; it follows the folder on your Mac.",
+                      tree.name(folder), "\(tree.count(under: folder))"))
     }
 
     private func open() {
@@ -750,7 +754,7 @@ private struct FolderRow: View {
                     .foregroundStyle(hovering || picked ? Theme.text : Theme.textDim)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(missing ? "Missing" : "\(n) item\(n == 1 ? "" : "s")")
+                Text(missing ? L("Missing") : (n == 1 ? L("1 item") : L("{0} items", "\(n)")))
                     .font(Theme.mono(10))
                     .foregroundStyle(Theme.textFaint)
             }
@@ -794,7 +798,7 @@ private struct MediaTitle: View {
             .padding(.leading, -6)
             .onHover { hoveringBack = $0 }
             .animation(.easeOut(duration: 0.12), value: hoveringBack)
-            .help(up.map { "Back to \(tree.name($0))" } ?? "Back to Media")
+            .help(up.map { L("Back to {0}", tree.name($0)) } ?? L("Back to Media"))
             Text(tree.name(folder).uppercased())
                 .font(Theme.label())
                 .kerning(1.6)
@@ -814,7 +818,7 @@ private struct MissingFolder: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10.5)).foregroundStyle(.yellow)
-            Text("“\(folder.name)” can't be found")
+            Text(L("“{0}” can't be found", folder.name))
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
@@ -918,7 +922,7 @@ private struct IncomingActions: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             let ids = model.incomingSelection.contains(id) ? model.incomingSelection : [id]
-            Button(ids.count > 1 ? "Cancel \(ids.count) Imports" : "Cancel Import") { model.cancelIncoming(ids) }
+            Button(ids.count > 1 ? L("Cancel {0} Imports", "\(ids.count)") : L("Cancel Import")) { model.cancelIncoming(ids) }
         }
     }
 }
